@@ -220,6 +220,15 @@
   // Die ersten beiden entsprechen in etwa dem Original, das dritte ist ein weiteres 25-Buchstaben-Alphabet ohne J.
   const upperAlpha = "UMQTFIYPXKWALRNZBGDOCSEHV".split("");
   const lowerHalf1 = "IZVXSMUEWHRLPCYNBFOQATDGK".split("");
+  const initSetting = new URLSearchParams(window.location.search).get("init") || "UI";
+  let initialOffset = 0;
+  if (initSetting && /^[A-Za-z]{2}$/.test(initSetting)) {
+    const plainIndex = upperAlpha.indexOf(initSetting[0].toUpperCase());
+    const cipherIndex = lowerHalf1.indexOf(initSetting[1].toUpperCase());
+    if (plainIndex !== -1 && cipherIndex !== -1) {
+      initialOffset = ((plainIndex - cipherIndex) % N + N) % N;
+    }
+  }
   // Standard version: both cipher alphabets are the same
   const lowerHalf2 = "IZVXSMUEWHRLPCYNBFOQATDGK".split("");
   // Alternative version: different cipher alphabets
@@ -284,7 +293,7 @@
   document.getElementById("mount").innerHTML = `
     <svg xmlns="http://www.w3.org/2000/svg" viewBox="-260 -260 520 520">
       // Lower and upper disks
-      <g id="lower-disk" transform="rotate(0)">
+      <g id="lower-disk" transform="rotate(${initialOffset * degStep})">
         <path d="${gear.join(" ")} Z" fill="#c9c4b5" stroke="#3a3832" stroke-width="1.2"/>
         ${lowCells.join("")}
         ${lowLabels.join("")}
@@ -338,9 +347,9 @@
   let language = requestedLanguage === "en" ? "en" : "de";
   
   //
-  let angle = 0;
+  let angle = initialOffset * degStep;
 
-  let stepsTotal = 0;
+  let stepsTotal = initialOffset;
   let busy = false;
   let mode = "enc";
   let procIdx = 0;
@@ -595,11 +604,11 @@
 
   resetBtn.onclick = () => {
     if (busy) return;
-    angle = 0;
-    stepsTotal = 0;
+    angle = initialOffset * degStep;
+    stepsTotal = initialOffset;
     procIdx = 0;
     lastRawIndex = -1;
-    lowerDisk.setAttribute("transform", "rotate(0)");
+    lowerDisk.setAttribute("transform", `rotate(${angle})`);
     updateStatus();
     inText.value = "";
     outText.value = "";
