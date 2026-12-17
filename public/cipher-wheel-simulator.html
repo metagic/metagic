@@ -1,0 +1,616 @@
+<!DOCTYPE html>
+<html lang="de">
+<head>
+<meta charset="UTF-8">
+<title>Chiffrierscheiben-Simulator</title>
+<style>
+  body {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    min-height: 100vh;
+    margin: 0;
+    background: #2b2b2b;
+    color: #f0ede6;
+    font-family: monospace;
+    gap: 12px;
+    padding: 16px;
+    box-sizing: border-box;
+  }
+  svg {
+    width: 480px;
+    height: 480px;
+    background: #1e1e1e;
+    border-radius: 12px;
+    box-shadow: 0 10px 25px rgba(0, 0, 0, 0.5);
+  }
+  .panel {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 10px;
+    background: #1e1e1e;
+    padding: 14px 18px;
+    border-radius: 10px;
+    width: 480px;
+    box-sizing: border-box;
+    box-shadow: 0 6px 18px rgba(0, 0, 0, 0.4);
+  }
+  .row {
+    display: flex;
+    gap: 6px;
+    flex-wrap: wrap;
+    justify-content: center;
+    width: 100%;
+  }
+  button {
+    background: #3a3832;
+    color: #f0ede6;
+    border: 1px solid #5c584f;
+    border-radius: 6px;
+    padding: 7px 12px;
+    font: bold 14px monospace;
+    cursor: pointer;
+    transition: background 0.12s, transform 0.08s;
+  }
+  button:hover:not(:disabled) {
+    background: #524f47;
+  }
+  button.key-flash {
+    background: #6e6a60;
+    transform: scale(0.95);
+  }
+  button:disabled {
+    opacity: 0.45;
+    cursor: not-allowed;
+  }
+  .mode-btn.active {
+    background: #075ea8;
+    border-color: #58b8ff;
+    color: #fff;
+  }
+  #btn-lang-de.active,
+  #btn-lang-en.active {
+    background: #247a55;
+    border-color: #67d39c;
+    color: #fff;
+  }
+  .reset-btn {
+    background: #4a2c2a;
+    border-color: #7a4946;
+    padding: 4px 10px;
+    font-size: 12px;
+  }
+  .field-box {
+    display: flex;
+    flex-direction: column;
+    width: 100%;
+    gap: 4px;
+  }
+  label {
+    font-size: 12px;
+    color: #c9c4b5;
+    display: flex;
+    justify-content: space-between;
+  }
+  .input-wrap {
+    position: relative;
+    width: 100%;
+    background: #141414;
+    border: 1px solid #4a4843;
+    border-radius: 6px;
+    box-sizing: border-box;
+  }
+  .input-mirror {
+    position: absolute;
+    inset: 0;
+    padding: 8px 10px;
+    font: 14px monospace;
+    letter-spacing: 1.5px;
+    color: transparent;
+    white-space: pre;
+    overflow: hidden;
+    pointer-events: none;
+  }
+  .hl-done {
+    background: #c0392b;
+    color: #ffffff;
+    border-radius: 3px;
+  }
+  .hl-next {
+    background: rgba(192, 57, 43, 0.35);
+    border-bottom: 2px solid #e74c3c;
+    border-radius: 2px;
+  }
+  input {
+    position: relative;
+    background: transparent;
+    color: #f0ede6;
+    border: none;
+    outline: none;
+    padding: 8px 10px;
+    font: 14px monospace;
+    letter-spacing: 1.5px;
+    width: 100%;
+    box-sizing: border-box;
+  }
+  input[readonly] {
+    background: #141414;
+    border: 1px solid #4a4843;
+    border-radius: 6px;
+    color: #4ecdc4;
+    font-weight: bold;
+  }
+  #key-seq {
+    color: #f39c12;
+  }
+  .cell-hi-upper {
+    fill: #c0392b !important;
+  }
+  .cell-hi-lower-1 {
+    fill: #16a085 !important;
+  }
+  .cell-hi-lower-2 {
+    fill: #d35400 !important;
+  }
+  .txt-hi {
+    fill: #ffffff !important;
+  }
+</style>
+</head>
+<body>
+
+<div id="mount"></div>
+
+<div class="panel">
+  <div class="row" aria-label="Language">
+    <button type="button" class="mode-btn active" id="btn-lang-de" aria-pressed="true">DE</button>
+    <button type="button" class="mode-btn" id="btn-lang-en" aria-pressed="false">EN</button>
+  </div>
+  <div class="row">
+    <button class="mode-btn active" id="btn-enc">Verschlüsseln</button>
+    <button class="mode-btn" id="btn-dec">Entschlüsseln</button>
+  </div>
+  <div class="row" id="digit-buttons"></div>
+  <div class="row" style="justify-content:space-between;align-items:center;font-size:12px;color:#c9c4b5;">
+    <span id="status-text">Position: 0 / 50 Zähne (0.0°)</span>
+    <button class="reset-btn" id="reset-btn">Zurücksetzen</button>
+  </div>
+  <div class="field-box">
+    <label for="in-text"><span id="in-label">Klartext (A–Z, max. 50 Zeichen)</span><span id="queue-info">Bereit</span></label>
+    <div class="input-wrap">
+      <div class="input-mirror" id="in-mirror"></div>
+      <input id="in-text" type="text" maxlength="50" placeholder="Text eingeben, dann Ziffer drehen...">
+    </div>
+  </div>
+  <div class="field-box">
+    <label for="out-text"><span id="out-label">Geheimtext (Ergebnis)</span><span id="out-count">0 / 50</span></label>
+    <input id="out-text" type="text" maxlength="50" readonly>
+  </div>
+  <div class="field-box">
+    <label for="key-seq"><span id="key-label">Gewählte Zahlen (Schlüsselfolge)</span><span id="key-count">0 / 50</span></label>
+    <input id="key-seq" type="text" maxlength="50" readonly>
+  </div>
+</div>
+
+<script>
+(function () {
+  function polar(r, a) {
+    return [+(r * Math.sin(a)).toFixed(2), +(-r * Math.cos(a)).toFixed(2)];
+  }
+
+  function sectorPath(rIn, rOut, a0, a1) {
+    const lg = (a1 - a0) > Math.PI ? 1 : 0;
+    const [x0, y0] = polar(rOut, a0), [x1, y1] = polar(rOut, a1);
+    const [x2, y2] = polar(rIn, a1), [x3, y3] = polar(rIn, a0);
+    return `M ${x0} ${y0} A ${rOut} ${rOut} 0 ${lg} 1 ${x1} ${y1} L ${x2} ${y2} A ${rIn} ${rIn} 0 ${lg} 0 ${x3} ${y3} Z`;
+  }
+
+  const N = 50;
+  const degStep = 360 / N;
+  const radStep = (2 * Math.PI) / N;
+  const rOut = 232;
+  const rBase = 216;
+
+  // Historisches oberes 25-Buchstaben-Alphabet (ohne J)
+  // const upperAlpha = "NHESCOPGBZRLAWKXMIQUVDFTY".split("");
+  // Zwei verschiedene 25-Buchstaben-Alphabete (ohne J) auf dem 50-Slot-Ring
+  // Drei verschiedene 25-Buchstaben-Alphabete (exakt A–Z ohne J)
+  // Die ersten beiden entsprechen in etwa dem Original, das dritte ist ein weiteres 25-Buchstaben-Alphabet ohne J.
+  const upperAlpha = "VHESCODGBZNRLAWKXPYIFTQMU".split("");
+  const lowerHalf1 = "IZVXSMUEWHRLPCYNBFOQATDGK".split("");
+  // Standard version: both cipher alphabets are the same
+  const lowerHalf2 = "IZVXSMUEWHRLPCYNBFOQATDGK".split("");
+  // Alternative version: different cipher alphabets
+  //const lowerHalf2 = "MNBVCXZLKIHGFDSAPOUYTREWQ".split("");
+  const lowerRing = lowerHalf1.concat(lowerHalf2);
+  const digits = "9876543210".split("");
+
+  let gear = [];
+  let lowCells = [];
+  let lowLabels = [];
+  let upCells = [];
+  let upLabels = [];
+
+  for (let i = 0; i < N; i++) {
+    const a0 = i * radStep;
+    const a1 = a0 + radStep * 0.45;
+    const a2 = a0 + radStep * 0.55;
+    const a3 = (i + 1) * radStep;
+    const [x0, y0] = polar(rOut, a0);
+    const [x1, y1] = polar(rOut, a1);
+    const [x2, y2] = polar(rBase, a2);
+    const [x3, y3] = polar(rBase, a3);
+    gear.push(`${i ? "L" : "M"} ${x0} ${y0} L ${x1} ${y1} L ${x2} ${y2} L ${x3} ${y3}`);
+
+    const baseFill = i < 25 ? "#c9c4b5" : "#9e998b";
+    lowCells.push(`<path id="loc-${i}" d="${sectorPath(156, 185, a0, a0 + radStep)}" fill="${baseFill}" stroke="#333" stroke-width="0.9"/>`);
+
+    const mid = a0 + radStep / 2;
+    const deg = ((mid * 180) / Math.PI).toFixed(2);
+    const [tx, ty] = polar(171, mid);
+    lowLabels.push(`<text id="lot-${i}" x="${tx}" y="${ty}" transform="rotate(${deg},${tx},${ty})" fill="#1a1917" font-size="13" font-weight="bold" text-anchor="middle" dominant-baseline="central">${lowerRing[i]}</text>`);
+  }
+
+  const numberOffset = -radStep;
+  digits.forEach((d, idx) => {
+    const a = (-10 + idx) * radStep + numberOffset;
+    const mid = a + radStep / 2;
+    const deg = ((mid * 180) / Math.PI).toFixed(2);
+    const [lx1, ly1] = polar(170, a), [lx2, ly2] = polar(206, a), [tx, ty] = polar(188, mid);
+    upLabels.push(`<line x1="${lx1}" y1="${ly1}" x2="${lx2}" y2="${ly2}" stroke="#333" stroke-width="1"/>`);
+    upLabels.push(`<text x="${tx}" y="${ty}" transform="rotate(${deg},${tx},${ty})" fill="#1a1917" font-size="13" font-weight="bold" text-anchor="middle" dominant-baseline="central">${d}</text>`);
+  });
+
+  upperAlpha.forEach((c, idx) => {
+    const a = idx * radStep;
+    const mid = a + radStep / 2;
+    const deg = ((mid * 180) / Math.PI).toFixed(2);
+    upCells.push(`<path id="upc-${idx}" d="${sectorPath(185, 218, a, a + radStep)}" fill="#e3dfd3" stroke="#333" stroke-width="0.9"/>`);
+    const [tx, ty] = polar(201, mid);
+    upLabels.push(`<text id="upt-${idx}" x="${tx}" y="${ty}" transform="rotate(${deg},${tx},${ty})" fill="#1a1917" font-size="13" font-weight="bold" text-anchor="middle" dominant-baseline="central">${c}</text>`);
+  });
+
+  const rArr = 152, aS = -10.5 * radStep + numberOffset, aE = -0.5 * radStep + numberOffset;
+  const [ax0, ay0] = polar(rArr, aS), [ax1, ay1] = polar(rArr, aE);
+  const [t1x, t1y] = polar(rArr + 6, aE - 0.08), [t2x, t2y] = polar(rArr - 6, aE - 0.08);
+  const arrow = `<path d="M ${ax0} ${ay0} A ${rArr} ${rArr} 0 0 1 ${ax1} ${ay1}" fill="none" stroke="#1a1917" stroke-width="2" stroke-linecap="round"/><polygon points="${ax1},${ay1} ${t1x},${t1y} ${t2x},${t2y}" fill="#1a1917"/>`;
+
+  const outerC = `M 0 ${-rOut} A ${rOut} ${rOut} 0 1 0 0 ${rOut} A ${rOut} ${rOut} 0 1 0 0 ${-rOut} Z`;
+  const cut1 = sectorPath(206, rOut + 1, -10 * radStep + numberOffset, numberOffset);
+  const cut2 = sectorPath(156, 185, 0, 25 * radStep);
+
+  document.getElementById("mount").innerHTML = `
+    <svg xmlns="http://www.w3.org/2000/svg" viewBox="-260 -260 520 520">
+      // Lower and upper disks
+      <g id="lower-disk" transform="rotate(0)">
+        <path d="${gear.join(" ")} Z" fill="#c9c4b5" stroke="#3a3832" stroke-width="1.2"/>
+        ${lowCells.join("")}
+        ${lowLabels.join("")}
+      </g>
+      <g id="upper-disk">
+        <path d="${outerC} ${cut1} ${cut2}" fill="#e3dfd3" stroke="#3a3832" stroke-width="1.5" fill-rule="evenodd"/>
+        ${upCells.join("")}
+        ${upLabels.join("")}
+        ${arrow}
+      </g>
+      <circle r="22" fill="#2a2927"/>
+      <line x1="-20" y1="-2" x2="20" y2="2" stroke="#111" stroke-width="4"/>
+    </svg>`;
+
+  const lowerDisk = document.getElementById("lower-disk");
+  const statusEl = document.getElementById("status-text");
+  const inText = document.getElementById("in-text");
+  const inMirror = document.getElementById("in-mirror");
+  const outText = document.getElementById("out-text");
+  const keySeq = document.getElementById("key-seq");
+  const queueInfo = document.getElementById("queue-info");
+  const outCount = document.getElementById("out-count");
+  const keyCount = document.getElementById("key-count");
+  const btnEnc = document.getElementById("btn-enc");
+  const btnDec = document.getElementById("btn-dec");
+  const btnBox = document.getElementById("digit-buttons");
+  const resetBtn = document.getElementById("reset-btn");
+  const btnLangDe = document.getElementById("btn-lang-de");
+  const btnLangEn = document.getElementById("btn-lang-en");
+
+  const messages = {
+    de: {
+      enc: "Verschlüsseln", dec: "Entschlüsseln", reset: "Zurücksetzen",
+      plainInput: "Klartext (A–Z, max. 50 Zeichen)", cipherInput: "Geheimtext (A–Z, max. 50 Zeichen)",
+      cipherOutput: "Geheimtext (Ergebnis)", plainOutput: "Klartext (Ergebnis)",
+      keyLabel: "Gewählte Zahlen (Schlüsselfolge)", placeholder: "Text eingeben, dann Ziffer drehen...",
+      ready: "Bereit", allProcessed: "Alle verarbeitet", next: (ch, i, total) => `Nächster: '${ch}' (${i}/${total})`,
+      position: (steps, deg) => `Position: ${steps} / ${N} Zähne (${deg}°)`, license: "Lizenziert unter"
+    },
+    en: {
+      enc: "Encrypt", dec: "Decrypt", reset: "Reset",
+      plainInput: "Plaintext (A–Z, max. 50 characters)", cipherInput: "Ciphertext (A–Z, max. 50 characters)",
+      cipherOutput: "Ciphertext (result)", plainOutput: "Plaintext (result)",
+      keyLabel: "Selected digits (key sequence)", placeholder: "Enter text, then turn a digit...",
+      ready: "Ready", allProcessed: "All processed", next: (ch, i, total) => `Next: '${ch}' (${i}/${total})`,
+      position: (steps, deg) => `Position: ${steps} / ${N} teeth (${deg}°)`, license: "Licensed under"
+    }
+  };
+  let language = "en";
+
+  //
+  let angle = 0;
+
+  let stepsTotal = 0;
+  let busy = false;
+  let mode = "enc";
+  let procIdx = 0;
+  let lastRawIndex = -1;
+
+  function normalizeChar(c) {
+    const up = c.toUpperCase();
+    return up === "J" ? "I" : up;
+  }
+
+  function getValidLetters() {
+    const res = [];
+    const val = inText.value;
+    for (let i = 0; i < val.length; i++) {
+      if (/[A-Za-z]/.test(val[i])) {
+        res.push({ ch: normalizeChar(val[i]), rawIdx: i });
+      }
+    }
+    return res;
+  }
+
+  function escapeHtml(str) {
+    return str.replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;");
+  }
+
+  function renderMirror() {
+    const val = inText.value;
+    const valid = getValidLetters();
+    const nextRawIdx = procIdx < valid.length ? valid[procIdx].rawIdx : -1;
+    let html = "";
+    for (let i = 0; i < val.length; i++) {
+      const ch = escapeHtml(val[i]);
+      if (i === lastRawIndex) {
+        html += `<span class="hl-done">${ch}</span>`;
+      } else if (i === nextRawIdx && lastRawIndex === -1) {
+        html += `<span class="hl-next">${ch}</span>`;
+      } else {
+        html += ch;
+      }
+    }
+    inMirror.innerHTML = html;
+    inMirror.scrollLeft = inText.scrollLeft;
+  }
+
+  function clearDiskHighlights() {
+    document.querySelectorAll(".cell-hi-upper,.cell-hi-lower-1,.cell-hi-lower-2").forEach(el => {
+      el.classList.remove("cell-hi-upper", "cell-hi-lower-1", "cell-hi-lower-2");
+    });
+    document.querySelectorAll(".txt-hi").forEach(el => el.classList.remove("txt-hi"));
+  }
+
+  function updateCounters() {
+    const valid = getValidLetters();
+    const text = messages[language];
+    if (procIdx < valid.length) {
+      queueInfo.textContent = text.next(valid[procIdx].ch, procIdx + 1, valid.length);
+    } else {
+      queueInfo.textContent = valid.length ? text.allProcessed : text.ready;
+    }
+    outCount.textContent = `${outText.value.length} / 50`;
+    keyCount.textContent = `${keySeq.value.length} / 50`;
+    renderMirror();
+  }
+
+  function updateStatus() {
+    const modS = ((stepsTotal % N) + N) % N;
+    const modA = (((stepsTotal * degStep) % 360) + 360) % 360;
+    statusEl.textContent = messages[language].position(modS, modA.toFixed(1));
+  }
+
+  function setLanguage(lang) {
+    language = lang;
+    const text = messages[language];
+    document.documentElement.lang = language;
+    document.title = language === "de" ? "Chiffrierscheiben-Simulator" : "Cipher Disk Simulator";
+    btnLangDe.classList.toggle("active", language === "de");
+    btnLangEn.classList.toggle("active", language === "en");
+    btnLangDe.setAttribute("aria-pressed", String(language === "de"));
+    btnLangEn.setAttribute("aria-pressed", String(language === "en"));
+    btnEnc.textContent = text.enc;
+    btnDec.textContent = text.dec;
+    resetBtn.textContent = text.reset;
+    document.getElementById("in-text").placeholder = text.placeholder;
+    document.getElementById("key-label").textContent = text.keyLabel;
+    document.getElementById("license-label").textContent = text.license;
+    updateStatus();
+    if (mode === "enc") {
+      document.getElementById("in-label").textContent = text.plainInput;
+      document.getElementById("out-label").textContent = text.cipherOutput;
+    } else {
+      document.getElementById("in-label").textContent = text.cipherInput;
+      document.getElementById("out-label").textContent = text.plainOutput;
+    }
+    updateCounters();
+  }
+
+  function processNextLetter() {
+    const valid = getValidLetters();
+    if (procIdx >= valid.length) {
+      updateCounters();
+      return;
+    }
+    const item = valid[procIdx++];
+    lastRawIndex = item.rawIdx;
+    const ch = item.ch;
+    const offset = ((stepsTotal % N) + N) % N;
+    clearDiskHighlights();
+
+    if (mode === "enc") {
+      const upIdx = upperAlpha.indexOf(ch);
+      if (upIdx !== -1) {
+        const slot = upIdx;
+        const lowIdx = ((slot - offset) % N + N) % N;
+        const cipherCh = lowerRing[lowIdx];
+        document.getElementById(`upc-${upIdx}`)?.classList.add("cell-hi-upper");
+        document.getElementById(`upt-${upIdx}`)?.classList.add("txt-hi");
+        document.getElementById(`loc-${lowIdx}`)?.classList.add("cell-hi-lower-1");
+        document.getElementById(`lot-${lowIdx}`)?.classList.add("txt-hi");
+        outText.value += cipherCh;
+      }
+    } else {
+      const matches = [];
+      for (let upIdx = 0; upIdx < 25; upIdx++) {
+        const slot = upIdx;
+        const lowIdx = ((slot - offset) % N + N) % N;
+        if (lowerRing[lowIdx] === ch) {
+          matches.push({ upIdx, lowIdx, plain: upperAlpha[upIdx] });
+        }
+      }
+      if (matches.length === 1) {
+        const m = matches[0];
+        document.getElementById(`upc-${m.upIdx}`)?.classList.add("cell-hi-upper");
+        document.getElementById(`upt-${m.upIdx}`)?.classList.add("txt-hi");
+        document.getElementById(`loc-${m.lowIdx}`)?.classList.add("cell-hi-lower-1");
+        document.getElementById(`lot-${m.lowIdx}`)?.classList.add("txt-hi");
+        outText.value += m.plain;
+      } else if (matches.length >= 2) {
+        const m1 = matches[0], m2 = matches[1];
+        document.getElementById(`upc-${m1.upIdx}`)?.classList.add("cell-hi-upper");
+        document.getElementById(`upt-${m1.upIdx}`)?.classList.add("txt-hi");
+        document.getElementById(`loc-${m1.lowIdx}`)?.classList.add("cell-hi-lower-1");
+        document.getElementById(`lot-${m1.lowIdx}`)?.classList.add("txt-hi");
+
+        document.getElementById(`upc-${m2.upIdx}`)?.classList.add("cell-hi-upper");
+        document.getElementById(`upt-${m2.upIdx}`)?.classList.add("txt-hi");
+        document.getElementById(`loc-${m2.lowIdx}`)?.classList.add("cell-hi-lower-2");
+        document.getElementById(`lot-${m2.lowIdx}`)?.classList.add("txt-hi");
+
+        outText.value += `[${m1.plain}/${m2.plain}]`;
+      }
+    }
+    updateCounters();
+  }
+
+  function recordKeyDigit(digit) {
+    if (keySeq.value.length < 50) {
+      keySeq.value += String(digit);
+    }
+  }
+
+  function stepDisk(steps) {
+    if (busy) return;
+    recordKeyDigit(steps);
+
+    if (steps === 0) {
+      processNextLetter();
+      return;
+    }
+
+    busy = true;
+    btnBox.querySelectorAll("button").forEach(b => (b.disabled = true));
+    const startA = angle;
+    const deltaA = steps * degStep;
+    const targetA = startA + deltaA;
+    const dur = Math.max(450, steps * 220);
+    const t0 = performance.now();
+
+    function tick(now) {
+      const t = Math.min((now - t0) / dur, 1);
+      const ease = t < 0.5 ? 4 * t * t * t : 1 - Math.pow(-2 * t + 2, 3) / 2;
+      lowerDisk.setAttribute("transform", `rotate(${(startA + deltaA * ease).toFixed(3)})`);
+      if (t < 1) {
+        requestAnimationFrame(tick);
+      } else {
+        stepsTotal += steps;
+        angle = stepsTotal * degStep;
+        lowerDisk.setAttribute("transform", `rotate(${angle.toFixed(3)})`);
+        updateStatus();
+        processNextLetter();
+        busy = false;
+        btnBox.querySelectorAll("button").forEach(b => (b.disabled = false));
+      }
+    }
+    requestAnimationFrame(tick);
+  }
+
+  const digitBtnMap = {};
+  digits.forEach(d => {
+    const b = document.createElement("button");
+    b.textContent = d;
+    b.onclick = () => stepDisk(parseInt(d, 10));
+    btnBox.appendChild(b);
+    digitBtnMap[d] = b;
+  });
+
+  window.addEventListener("keydown", e => {
+    if (document.activeElement === inText) return;
+    if (e.key >= "0" && e.key <= "9") {
+      e.preventDefault();
+      const btn = digitBtnMap[e.key];
+      if (btn && !btn.disabled) {
+        btn.classList.add("key-flash");
+        setTimeout(() => btn.classList.remove("key-flash"), 140);
+        stepDisk(parseInt(e.key, 10));
+      }
+    }
+  });
+
+  function setMode(m) {
+    if (busy) return;
+    mode = m;
+    btnEnc.classList.toggle("active", m === "enc");
+    btnDec.classList.toggle("active", m === "dec");
+    const text = messages[language];
+    document.getElementById("in-label").textContent = m === "enc" ? text.plainInput : text.cipherInput;
+    document.getElementById("out-label").textContent = m === "enc" ? text.cipherOutput : text.plainOutput;
+    outText.value = "";
+    keySeq.value = "";
+    procIdx = 0;
+    lastRawIndex = -1;
+    clearDiskHighlights();
+    updateCounters();
+  }
+
+  btnEnc.onclick = () => setMode("enc");
+  btnDec.onclick = () => setMode("dec");
+  btnLangDe.onclick = () => setLanguage("de");
+  btnLangEn.onclick = () => setLanguage("en");
+
+  inText.addEventListener("input", () => {
+    const valid = getValidLetters();
+    if (procIdx > valid.length) {
+      procIdx = valid.length;
+      lastRawIndex = -1;
+    }
+    updateCounters();
+  });
+
+  inText.addEventListener("scroll", () => {
+    inMirror.scrollLeft = inText.scrollLeft;
+  });
+
+  resetBtn.onclick = () => {
+    if (busy) return;
+    angle = 0;
+    stepsTotal = 0;
+    procIdx = 0;
+    lastRawIndex = -1;
+    lowerDisk.setAttribute("transform", "rotate(0)");
+    updateStatus();
+    inText.value = "";
+    outText.value = "";
+    keySeq.value = "";
+    clearDiskHighlights();
+    updateCounters();
+  };
+
+  setLanguage(language);
+})();
+</script>
+
+<footer>© metagic.com · <span id="license-label">Lizenziert unter</span> <a href="https://www.gnu.org/licenses/gpl-3.0.html">GPL-3.0</a>.</footer>
+
+</body>
+</html>
