@@ -333,7 +333,8 @@
       position: (steps, deg) => `Position: ${steps} / ${N} teeth (${deg}°)`, license: "Licensed under"
     }
   };
-  let language = "de";
+  const requestedLanguage = new URLSearchParams(window.location.search).get("lang");
+  let language = requestedLanguage === "en" ? "en" : "de";
 
   //
   let angle = 0;
@@ -413,7 +414,7 @@
     language = lang;
     const text = messages[language];
     document.documentElement.lang = language;
-    document.title = language === "de" ? "Chiffrierscheiben-Simulator" : "Cipher Disk Simulator";
+    document.title = language === "de" ? "Schlüsselrad Simulator" : "Cipher Disk Simulator";
     btnLangDe.classList.toggle("active", language === "de");
     btnLangEn.classList.toggle("active", language === "en");
     btnLangDe.setAttribute("aria-pressed", String(language === "de"));
