@@ -333,10 +333,10 @@
       position: (steps, deg) => `Position: ${steps} / ${N} teeth (${deg}°)`, license: "Licensed under"
     }
   };
+  
   const requestedLanguage = new URLSearchParams(window.location.search).get("lang");
   let language = requestedLanguage === "en" ? "en" : "de";
-  setLanguage(language);
-
+  
   //
   let angle = 0;
 
@@ -608,7 +608,7 @@
     updateCounters();
   };
 
-  setLanguage(language);
+  document.addEventListener("DOMContentLoaded", () => setLanguage(language));
 })();
 </script>
 
