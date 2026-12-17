@@ -1,0 +1,98 @@
+<!doctype html>
+<html lang="de">
+<head>
+	<meta charset="utf-8">
+	<meta name="viewport" content="width=device-width, initial-scale=1">
+	<meta name="theme-color" content="#101225">
+	<title>Anleitung · Schlüsselrad Simulator</title>
+	<style>
+		:root {
+			color-scheme: dark;
+			--bg: #101225;
+			--panel: #191c35;
+			--panel-soft: #202442;
+			--text: #f4f2ff;
+			--muted: #b6b5d0;
+			--accent: #a998ff;
+			--accent-2: #67e5d0;
+			--border: #343858;
+		}
+		* { box-sizing: border-box; }
+		body {
+			margin: 0;
+			background: radial-gradient(ellipse at 50% -20%, #28234c 0, var(--bg) 58%);
+			color: var(--text);
+			font: 16px/1.65 system-ui, -apple-system, "Segoe UI", sans-serif;
+		}
+		main { width: min(860px, calc(100% - 32px)); margin: 0 auto; padding: 64px 0 80px; }
+		.eyebrow { color: var(--accent-2); font-size: .78rem; font-weight: 750; letter-spacing: .14em; text-transform: uppercase; }
+		h1 { margin: 10px 0 12px; font-size: clamp(2rem, 6vw, 3.4rem); line-height: 1.12; letter-spacing: -.04em; }
+		.intro { max-width: 650px; color: var(--muted); font-size: 1.08rem; }
+		.card { margin-top: 30px; padding: 24px; border: 1px solid var(--border); border-radius: 18px; background: color-mix(in srgb, var(--panel) 94%, transparent); }
+		h2 { margin: 0 0 12px; font-size: 1.25rem; }
+		p { margin: 0 0 12px; }
+		ol { margin: 0; padding-left: 1.4rem; }
+		li { padding: 5px 0 5px 5px; }
+		li::marker { color: var(--accent); font-weight: 750; }
+		strong { color: #fff; }
+		.note { margin-top: 18px; padding: 14px 16px; border-left: 3px solid var(--accent-2); border-radius: 0 10px 10px 0; background: var(--panel-soft); color: var(--muted); }
+		.example { display: inline-block; margin-top: 5px; padding: 8px 12px; border: 1px solid var(--border); border-radius: 9px; background: #12152a; color: var(--accent-2); font: 600 .95rem ui-monospace, SFMono-Regular, Consolas, monospace; }
+		footer { margin-top: 28px; color: var(--muted); font-size: .9rem; }
+		@media (max-width: 540px) { main { padding-top: 42px; } .card { padding: 19px; } }
+	</style>
+</head>
+<body>
+	<main>
+		<header>
+			<div class="eyebrow">Kurzanleitung</div>
+			<h1>Schlüsselrad Simulator</h1>
+			<p class="intro">Mit einem Schlüsselrad lassen sich Buchstaben durch eine verschobene Zuordnung verschlüsseln und wieder entschlüsseln.
+                So rufst du den Simulator auf und verwendest ihn.</p>
+		</header>
+
+		<section class="card" aria-labelledby="open-title">
+			<h2 id="open-title">Simulator aufrufen</h2>
+			<p>Die URL-Parameter <strong><code>lang</code></strong> und <strong><code>init</code></strong> steuern die initiale Konfiguration des Simulators.</p>
+            <ul>
+                <li><code>lang</code> legt die Sprache der Oberfläche fest, zum Beispiel <code>lang=en</code> für Englisch. Auf die Verschlüsselung hat dies keinen Einfluss.</li>
+                <li><code>init</code> legt die initiale Zuordnung zwischen Klartext- und Geheimtext-Alphabet fest. Der erste Buchstabe gibt den Klartextbuchstaben an, der zweite den entsprechenden Geheimtextbuchstaben. 
+					Beispiel: <code>init=GT</code> bedeutet, dass in der Grundeinstellung <strong>G</strong> im Klartext dem Buchstaben <strong>T</strong> im Geheimtext entspricht.</li>
+            </ul>
+		</section>
+
+		<section class="card" aria-labelledby="use-title">
+			<h2 id="use-title">Nachricht verschlüsseln</h2>
+            <p>Die Verschlüsselungsmethode geht davon aus, dass du eine Zahlenreihe hast, die so lang wie die Nachricht ist.
+				Vielleicht hast du bereits eine Zahlenreihe parat, z.B. in Form einer sogenannten Einmalzahlenreihe.
+				Es gibt noch unzählige weitere Möglichkeiten, solche Zahlenreihen zu erzeugen. Ein Beispiel, das genauso in Archiven 
+				dokumentiert ist, verwendet die aktuelle Uhrzeit multipliziert mit einem geheimen Schlüssel; diese Zahl wir dann
+				mit einer fortlaufenden Ziffern-Addition (Nachbar-Summen-Kette) beliebig lange erweitert. Hier habe ich dir ein Tool bereitgestellt,
+				das genau diese Art von Zahlenreihe erzeugt: <a href="cipher-wheel-number-sequence-generator.html?lang=de">Zahlenreihe-Generator</a>.</p>
+			<p>
+                Die Zahlen geben an, um wie viele Positionen jeder Buchstabe im Alphabet verschoben werden soll. Natürlich 
+                müssen beide Seiten die Zahlenreihe und die Anfangseinstellung der Scheibe kennen.</p>
+			<ol>
+				<li>Wähle im Simulator den Modus <strong>Verschlüsseln</strong></li>
+				<li>Gib den Klartext in das Texteingabefeld ein.</li>
+				<li>Stelle die gewünschte Drehung anhand der Zahlenreihe ein. Das Ergebnis wird als Geheimtext angezeigt.
+                Wiederhole diesen Vorgang für jeden Buchstaben der Nachricht.</li>                
+				<li>Notiere den Geheimtext und teile ihn mit der Person, die den Text entschlüsseln soll.</li>
+			</ol>
+			<div class="note"><strong>Tipp:</strong> Eine Nachricht kann nur zuverlässig entschlüsselt werden, wenn beide Personen
+                dieselbe Scheibeneinstellung und diesselben gemischten Alphabete verwenden.</div>
+		</section>
+
+		<section class="card" aria-labelledby="decode-title">
+			<h2 id="decode-title">Nachricht entschlüsseln</h2>
+			<ol>
+				<li>Wähle <strong>Entschlüsseln</strong>.</li>
+				<li>Übernimm die vereinbarte Scheibeneinstellung exakt.</li>
+				<li>Gib den Geheimtext ein.</li>
+                <li>Stelle die gewünschte Drehung anhand der Zahlenreihe ein, um den Klartext zu erhalten. Wiederhole diesen Vorgang für jeden Buchstaben der Nachricht.</li>
+			</ol>
+		</section>
+
+		<footer>Hinweis: Chiffrierscheiben wie das Schlüsselrad eignen sich zum Lernen und für Rätsel, bieten aber keine moderne sichere Verschlüsselung.</footer>
+	</main>
+</body>
+</html>

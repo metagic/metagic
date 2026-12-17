@@ -18,6 +18,16 @@
     padding: 16px;
     box-sizing: border-box;
   }
+  a {
+    color: #58b8ff;
+  }
+  a:visited {
+    color: #b69cff;
+  }
+  a:hover,
+  a:focus-visible {
+    color: #a8ddff;
+  }
   svg {
     width: 480px;
     height: 480px;
@@ -335,7 +345,7 @@
       cipherOutput: "Geheimtext (Ergebnis)", plainOutput: "Klartext (Ergebnis)",
       keyLabel: "Gewählte Zahlen (Schlüsselfolge)", placeholder: "Text eingeben, dann Ziffer drehen...",
       ready: "Bereit", allProcessed: "Alle verarbeitet", next: (ch, i, total) => `Nächster: '${ch}' (${i}/${total})`,
-      position: (steps, deg) => `Position: ${steps} / ${N} Zähne (${deg}°)`, license: "Lizenziert unter"
+      position: (steps, deg) => `Position: ${steps} / ${N} Zähne (${deg}°)`, license: "Lizenziert unter", instructions: "Anleitung"
     },
     en: {
       enc: "Encrypt", dec: "Decrypt", reset: "Reset",
@@ -343,7 +353,7 @@
       cipherOutput: "Ciphertext (result)", plainOutput: "Plaintext (result)",
       keyLabel: "Selected digits (key sequence)", placeholder: "Enter text, then turn a digit...",
       ready: "Ready", allProcessed: "All processed", next: (ch, i, total) => `Next: '${ch}' (${i}/${total})`,
-      position: (steps, deg) => `Position: ${steps} / ${N} teeth (${deg}°)`, license: "Licensed under"
+      position: (steps, deg) => `Position: ${steps} / ${N} teeth (${deg}°)`, license: "Licensed under", instructions: "Instructions"
     }
   };
   
@@ -439,6 +449,10 @@
     document.getElementById("in-text").placeholder = text.placeholder;
     document.getElementById("key-label").textContent = text.keyLabel;
     document.getElementById("license-label").textContent = text.license;
+    const instructionsLink = document.getElementById("instructions-link");
+    instructionsLink.textContent = text.instructions;
+    instructionsLink.href = language === "de" ? "cipher-wheel-instructions-de.html" : "cipher-wheel-instructions-en.html";
+    instructionsLink.setAttribute("hreflang", language);
     updateStatus();
     if (mode === "enc") {
       document.getElementById("in-label").textContent = text.plainInput;
@@ -625,7 +639,8 @@
 })();
 </script>
 
-<footer>© metagic.com · <span id="license-label">Lizenziert unter</span> <a href="https://www.gnu.org/licenses/gpl-3.0.html">GPL-3.0</a>.</footer>
+<footer><a id="instructions-link" href="cipher-wheel-instructions-de.html" hreflang="de">Anleitung</a></footer>
+<footer>© metagic.com · <span id="license-label">Lizenziert unter</span> <a href="https://www.gnu.org/licenses/gpl-3.0.html">GPL-3.0</a></footer>
 
 </body>
 </html>

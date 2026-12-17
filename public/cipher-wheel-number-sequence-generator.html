@@ -1,0 +1,305 @@
+<!DOCTYPE html>
+<html lang="de">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Zahlenschlüssel-Generator</title>
+  <style>
+    :root {
+      --bg: #0f172a;
+      --card: #1e293b;
+      --text: #f8fafc;
+      --muted: #94a3b8;
+      --accent: #38bdf8;
+      --border: #334155;
+    }
+    body {
+      font-family: system-ui, -apple-system, sans-serif;
+      background: var(--bg);
+      color: var(--text);
+      display: flex;
+      justify-content: center;
+      padding: 2rem 1rem;
+      margin: 0;
+    }
+    .container {
+      background: var(--card);
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      padding: 1.5rem;
+      max-width: 680px;
+      width: 100%;
+      box-shadow: 0 10px 25px rgba(0, 0, 0, 0.3);
+    }
+    h1 {
+      margin-top: 0;
+      font-size: 1.35rem;
+      color: var(--accent);
+    }
+    .grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(150px, 1fr));
+      gap: 1rem;
+      margin-bottom: 1.25rem;
+    }
+    label {
+      display: flex;
+      flex-direction: column;
+      font-size: 0.85rem;
+      color: var(--muted);
+      gap: 0.35rem;
+    }
+    input {
+      background: var(--bg);
+      border: 1px solid var(--border);
+      color: var(--text);
+      padding: 0.6rem;
+      border-radius: 6px;
+      font-size: 1rem;
+      font-family: monospace;
+    }
+    .actions {
+      display: flex;
+      gap: 0.75rem;
+      flex-wrap: wrap;
+      margin-bottom: 1.5rem;
+    }
+    button {
+      background: var(--accent);
+      color: #0f172a;
+      border: none;
+      padding: 0.6rem 1rem;
+      border-radius: 6px;
+      font-weight: 600;
+      cursor: pointer;
+    }
+    button.secondary {
+      background: var(--border);
+      color: var(--text);
+    }
+    .box {
+      background: var(--bg);
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      padding: 1rem;
+      margin-bottom: 1rem;
+    }
+    .box-title {
+      font-size: 0.8rem;
+      text-transform: uppercase;
+      letter-spacing: 0.05em;
+      color: var(--muted);
+      margin-bottom: 0.5rem;
+    }
+    .key-output {
+      font-family: monospace;
+      font-size: 1.15rem;
+      line-height: 1.6;
+      word-break: break-all;
+      letter-spacing: 0.08em;
+    }
+    .seed {
+      color: var(--accent);
+      font-weight: bold;
+    }
+    .steps {
+      max-height: 220px;
+      overflow-y: auto;
+      font-family: monospace;
+      font-size: 0.9rem;
+      color: var(--muted);
+      line-height: 1.5;
+    }
+    .steps span {
+      color: var(--text);
+    }
+    .copyright {
+      margin-top: 1.25rem;
+      text-align: center;
+      font-size: 0.75rem;
+      color: var(--muted);
+    }
+  </style>
+</head>
+<body>
+  <div class="container">
+    <h1 data-i18n="title">Zahlenschlüssel-Generator</h1>
+
+    <div class="grid">
+      <label>
+        <span data-i18n="timeLabel">Zeit (z. B. 1610)</span>
+        <input type="number" id="timeInput" value="1610" min="0" />
+      </label>
+      <label>
+        <span data-i18n="secretLabel">Geheimzahl</span>
+        <input type="number" id="secretInput" value="135" min="1" />
+      </label>
+      <label>
+        <span data-i18n="lengthLabel">Gewünschte Länge</span>
+        <input type="number" id="lengthInput" value="50" min="6" max="500" />
+      </label>
+    </div>
+
+    <div class="actions">
+      <button onclick="runGenerator()" data-i18n="generate">Generieren</button>
+      <button class="secondary" onclick="setCurrentTime()" data-i18n="currentTime">Aktuelle Uhrzeit</button>
+      <!-- <button class="secondary" onclick="toggleGrouping()" id="groupBtn">5er-Gruppen: Aus</button> -->
+      <button class="secondary" onclick="toggleLanguage()" id="langBtn" style="margin-left: auto;">EN</button>
+    </div>
+
+    <div class="box">
+      <div class="box-title" data-i18n="resultTitle">Startprodukt &amp; generierter Schlüssel</div>
+      <div id="formulaInfo" style="font-size: 0.9rem; color: var(--muted); margin-bottom: 0.5rem;"></div>
+      <div class="key-output" id="keyOutput"></div>
+    </div>
+
+    <div class="box">
+      <div class="box-title" data-i18n="stepsTitle">Schritt-für-Schritt-Herleitung</div>
+      <div class="steps" id="stepsOutput"></div>
+    </div>
+
+    <footer class="copyright">© metagic.com · <span id="license-label" data-i18n="licenseLabel">Lizenziert unter</span> <a href="https://www.gnu.org/licenses/gpl-3.0.html">GPL-3.0</a>.</footer>
+  </div>
+
+  <script>
+    let groupByFive = false;
+    let currentLanguage = getInitialLanguage();
+    
+    const translations = {
+      de: {
+        title: "Zahlenschlüssel-Generator",
+        timeLabel: "Zeit (z. B. 1610)",
+        secretLabel: "Geheimzahl",
+        lengthLabel: "Gewünschte Länge",
+        generate: "Generieren",
+        currentTime: "Aktuelle Uhrzeit",
+        resultTitle: "Startprodukt & generierter Schlüssel",
+        stepsTitle: "Schritt-für-Schritt-Herleitung",
+        groupingOn: "5er-Gruppen: An",
+        groupingOff: "5er-Gruppen: Aus",
+        switchLanguage: "EN",
+        startValue: "Startwert",
+        step: "Schritt",
+        licenseLabel: "Lizenziert unter"
+      },
+      en: {
+        title: "Number Key Generator",
+        timeLabel: "Time (e.g. 1610)",
+        secretLabel: "Secret number",
+        lengthLabel: "Desired length",
+        generate: "Generate",
+        currentTime: "Current time",
+        resultTitle: "Start product & generated key",
+        stepsTitle: "Step-by-step derivation",
+        groupingOn: "5-digit groups: On",
+        groupingOff: "5-digit groups: Off",
+        switchLanguage: "DE",
+        startValue: "Start value",
+        step: "Step",
+        licenseLabel: "Licensed under"
+      }
+    };
+
+    function getInitialLanguage() {
+      const param = new URLSearchParams(window.location.search).get("lang");
+      return param && param.toLowerCase() === "en" ? "en" : "de";
+    }
+
+    function setLanguage(lang, updateUrl = true) {
+      currentLanguage = lang === "en" ? "en" : "de";
+      document.documentElement.lang = currentLanguage;
+
+      if (updateUrl) {
+        const url = new URL(window.location.href);
+        url.searchParams.set("lang", currentLanguage);
+        window.history.replaceState({}, "", url);
+      }
+
+      const t = translations[currentLanguage];
+      document.title = t.title;
+      document.querySelectorAll("[data-i18n]").forEach((element) => {
+        const key = element.getAttribute("data-i18n");
+        if (t[key]) element.textContent = t[key];
+      });
+
+      document.getElementById("langBtn").textContent = t.switchLanguage;
+      document.getElementById("groupBtn").textContent =
+        groupByFive ? t.groupingOn : t.groupingOff;
+      runGenerator();
+    }
+
+    function toggleLanguage() {
+      setLanguage(currentLanguage === "de" ? "en" : "de");
+    }
+
+    function generateSequence(timeVal, secret, targetLength) {
+      const product = timeVal * secret;
+      const seedStr = String(product);
+      const digits = seedStr.split("").map(Number);
+      const steps = [];
+
+      let i = 0;
+      while (digits.length < targetLength && i < digits.length - 1) {
+        const a = digits[i];
+        const b = digits[i + 1];
+        const sum = a + b;
+        const sumDigits = String(sum).split("").map(Number);
+
+        digits.push(...sumDigits);
+        steps.push(`${translations[currentLanguage].step} ${i + 1}: ${a} + ${b} = <span>${sum}</span>`);
+        i++;
+      }
+
+      return {
+        product,
+        seedLength: seedStr.length,
+        fullKey: digits.slice(0, targetLength).join(""),
+        steps
+      };
+    }
+
+    function formatKey(key, seedLength) {
+      if (!groupByFive) {
+        const seedPart = key.slice(0, seedLength);
+        const restPart = key.slice(seedLength);
+        return `<span class="seed">${seedPart}</span> ${restPart}`;
+      }
+      return key.match(/.{1,5}/g)?.join(" ") || "";
+    }
+
+    function runGenerator() {
+      const timeVal = parseInt(document.getElementById("timeInput").value, 10) || 0;
+      const secret = parseInt(document.getElementById("secretInput").value, 10) || 1;
+      const targetLength = Math.min(Math.max(parseInt(document.getElementById("lengthInput").value, 10) || 20, 1), 1000);
+
+      const result = generateSequence(timeVal, secret, targetLength);
+
+      document.getElementById("formulaInfo").textContent =
+        `${translations[currentLanguage].startValue}: ${timeVal} × ${secret} = ${result.product}`;
+      document.getElementById("keyOutput").innerHTML =
+        formatKey(result.fullKey, result.seedLength);
+      document.getElementById("stepsOutput").innerHTML =
+        result.steps.join("<br>");
+    }
+
+    function setCurrentTime() {
+      const now = new Date();
+      const hh = String(now.getHours()).padStart(2, "0");
+      const mm = String(now.getMinutes()).padStart(2, "0");
+      document.getElementById("timeInput").value = `${hh}${mm}`;
+      runGenerator();
+    }
+
+    function toggleGrouping() {
+      groupByFive = !groupByFive;
+      const t = translations[currentLanguage];
+      document.getElementById("groupBtn").textContent =
+        groupByFive ? t.groupingOn : t.groupingOff;
+      runGenerator();
+    }
+
+    setLanguage(getInitialLanguage(), false);
+  </script>
+
+</body>
+</html>
