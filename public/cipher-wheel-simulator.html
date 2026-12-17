@@ -220,7 +220,17 @@
   // Die ersten beiden entsprechen in etwa dem Original, das dritte ist ein weiteres 25-Buchstaben-Alphabet ohne J.
   const upperAlpha = "UMQTFIYPXKWALRNZBGDOCSEHV".split("");
   const lowerHalf1 = "IZVXSMUEWHRLPCYNBFOQATDGK".split("");
-  const initSetting = new URLSearchParams(window.location.search).get("init") || "UI";
+  // Standard version: both cipher alphabets are the same
+  const lowerHalf2 = "IZVXSMUEWHRLPCYNBFOQATDGK".split("");
+  // Alternative version: different cipher alphabets
+  //const lowerHalf2 = "MNBVCXZLKIHGFDSAPOUYTREWQ".split("");
+  const lowerRing = lowerHalf1.concat(lowerHalf2);
+  const digits = "9876543210".split("");
+
+  // handle init URL parameter for initial disk setting
+  const initParam = new URLSearchParams(window.location.search).get("init") || "";
+  const initSetting = /^[A-Za-z]{2}$/.test(initParam) ? initParam.toUpperCase() : "UI";
+
   let initialOffset = 0;
   if (initSetting && /^[A-Za-z]{2}$/.test(initSetting)) {
     const plainIndex = upperAlpha.indexOf(initSetting[0].toUpperCase());
@@ -229,12 +239,6 @@
       initialOffset = ((plainIndex - cipherIndex) % N + N) % N;
     }
   }
-  // Standard version: both cipher alphabets are the same
-  const lowerHalf2 = "IZVXSMUEWHRLPCYNBFOQATDGK".split("");
-  // Alternative version: different cipher alphabets
-  //const lowerHalf2 = "MNBVCXZLKIHGFDSAPOUYTREWQ".split("");
-  const lowerRing = lowerHalf1.concat(lowerHalf2);
-  const digits = "9876543210".split("");
 
   let gear = [];
   let lowCells = [];
