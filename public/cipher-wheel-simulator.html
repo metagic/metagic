@@ -335,6 +335,7 @@
   };
   const requestedLanguage = new URLSearchParams(window.location.search).get("lang");
   let language = requestedLanguage === "en" ? "en" : "de";
+  setLanguage(language);
 
   //
   let angle = 0;
