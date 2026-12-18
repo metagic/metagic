@@ -214,27 +214,30 @@
   </div>
   <div class="row" id="digit-buttons"></div>
   <div class="row" style="justify-content:space-between;align-items:center;font-size:12px;color:#c9c4b5;">
-    <!-- <span id="status-text">Position: 0 / 50 Zähne (0.0°)</span> -->
+    <span id="status-text">Position: 0</span>
   </div>
   <div class="field-box">
-    <label for="in-text"><span id="in-label">Klartext (A–Z, max. 50 Zeichen)</span><span id="queue-info">Bereit</span></label>
+    <label for="in-text"><span id="in-label">Klartext (A–Z)</span><span id="queue-info">Bereit</span></label>
     <div class="input-wrap">
       <div class="input-mirror" id="in-mirror"></div>
-      <input id="in-text" type="text" maxlength="50" placeholder="Text eingeben, dann Ziffer drehen...">
+      <input id="in-text" type="text" placeholder="Text eingeben, dann Ziffer drehen...">
     </div>
   </div>
   <div class="field-box">
-    <label for="out-text"><span id="out-label">Geheimtext (Ergebnis)</span><span id="out-count">0 / 50</span></label>
-    <input id="out-text" type="text" maxlength="50" readonly>
+    <label for="out-text"><span id="out-label">Geheimtext (Ergebnis)</span><span id="out-count">0</span></label>
+    <input id="out-text" type="text" readonly>
   </div>
   <div class="field-box">
-    <label for="key-seq"><span id="key-label">Gewählte Zahlen (Schlüsselfolge)</span><span id="key-count">0 / 50</span></label>
-    <input id="key-seq" type="text" maxlength="50" readonly>
+    <label for="key-seq"><span id="key-label">Gewählte Zahlen (Schlüsselfolge)</span><span id="key-count">0</span></label>
+    <input id="key-seq" type="text" readonly>
   </div>
 </div>
 
 <script>
 (function () {
+  // Maximum string length for input fields; more or less arbitrary
+  const MAX_STRING_LENGTH = 50;
+
   function polar(r, a) {
     return [+(r * Math.sin(a)).toFixed(2), +(-r * Math.cos(a)).toFixed(2)];
   }
@@ -246,29 +249,34 @@
     return `M ${x0} ${y0} A ${rOut} ${rOut} 0 ${lg} 1 ${x1} ${y1} L ${x2} ${y2} A ${rIn} ${rIn} 0 ${lg} 0 ${x3} ${y3} Z`;
   }
 
-  const N = 50;
+  // Historical upper 25-letter alphabet (without J)
+  // const upperAlpha = "NHESCOPGBZRLAWKXMIQUVDFTY".split("");
+  // Two different 25-letter alphabets (without J) on the 50-slot ring
+  // Three different 25-letter alphabets (exactly A–Z without J)
+  // The first two roughly correspond to the original; the third is another 25-letter alphabet without J.
+  const upperAlpha = "UMQTFIYPXKWALRNZBGDOCSEHVJ".split("");
+  const lowerHalf1 = "JIZVXSMUEWHRLPCYNBFOQATDGK".split("");
+  // Standard version: both cipher alphabets are the same
+  const lowerHalf2 = lowerHalf1;
+  // Alternative version: different cipher alphabets
+  //const lowerHalf2 = "MNBVCXZLKIHGFDSAPOUYTREWQ".split("");
+  const lowerRing = lowerHalf1.concat(lowerHalf2);
+  const alphabetLength = upperAlpha.length;
+  const N = alphabetLength * 2;
   const degStep = 360 / N;
   const radStep = (2 * Math.PI) / N;
   const rOut = 232;
   const rBase = 216;
-
-  // Historisches oberes 25-Buchstaben-Alphabet (ohne J)
-  // const upperAlpha = "NHESCOPGBZRLAWKXMIQUVDFTY".split("");
-  // Zwei verschiedene 25-Buchstaben-Alphabete (ohne J) auf dem 50-Slot-Ring
-  // Drei verschiedene 25-Buchstaben-Alphabete (exakt A–Z ohne J)
-  // Die ersten beiden entsprechen in etwa dem Original, das dritte ist ein weiteres 25-Buchstaben-Alphabet ohne J.
-  const upperAlpha = "UMQTFIYPXKWALRNZBGDOCSEHV".split("");
-  const lowerHalf1 = "IZVXSMUEWHRLPCYNBFOQATDGK".split("");
-  // Standard version: both cipher alphabets are the same
-  const lowerHalf2 = "IZVXSMUEWHRLPCYNBFOQATDGK".split("");
-  // Alternative version: different cipher alphabets
-  //const lowerHalf2 = "MNBVCXZLKIHGFDSAPOUYTREWQ".split("");
-  const lowerRing = lowerHalf1.concat(lowerHalf2);
   const digits = "9876543210".split("");
 
-  // handle init URL parameter for initial disk setting
+  document.getElementById("in-text").maxLength = MAX_STRING_LENGTH;
+  document.getElementById("out-text").maxLength = MAX_STRING_LENGTH;
+  document.getElementById("key-seq").maxLength = MAX_STRING_LENGTH;
+
+  // Handle the init URL parameter for the initial disk setting
+  // By default, use the first letters of the upper and lower halves as the initial setting
   const initParam = new URLSearchParams(window.location.search).get("init") || "";
-  const initSetting = /^[A-Za-z]{2}$/.test(initParam) ? initParam.toUpperCase() : "UI";
+  const initSetting = /^[A-Za-z]{2}$/.test(initParam) ? initParam.toUpperCase() : upperAlpha[0] + lowerHalf1[0];
 
   let initialOffset = 0;
   if (initSetting && /^[A-Za-z]{2}$/.test(initSetting)) {
@@ -296,7 +304,7 @@
     const [x3, y3] = polar(rBase, a3);
     gear.push(`${i ? "L" : "M"} ${x0} ${y0} L ${x1} ${y1} L ${x2} ${y2} L ${x3} ${y3}`);
 
-    const baseFill = i < 25 ? "#c9c4b5" : "#9e998b";
+    const baseFill = i < alphabetLength ? "#c9c4b5" : "#9e998b";
     lowCells.push(`<path id="loc-${i}" d="${sectorPath(156, 185, a0, a0 + radStep)}" fill="${baseFill}" stroke="#333" stroke-width="0.9"/>`);
 
     const mid = a0 + radStep / 2;
@@ -331,7 +339,7 @@
 
   const outerC = `M 0 ${-rOut} A ${rOut} ${rOut} 0 1 0 0 ${rOut} A ${rOut} ${rOut} 0 1 0 0 ${-rOut} Z`;
   const cut1 = sectorPath(206, rOut + 1, -10 * radStep + numberOffset, numberOffset);
-  const cut2 = sectorPath(156, 185, 0, 25 * radStep);
+  const cut2 = sectorPath(156, 185, 0, alphabetLength * radStep);
 
   document.getElementById("mount").innerHTML = `
     <svg xmlns="http://www.w3.org/2000/svg" viewBox="-260 -260 520 520">
@@ -370,26 +378,26 @@
   const messages = {
     de: {
       enc: "Verschlüsseln", dec: "Entschlüsseln", reset: "Zurücksetzen",
-      plainInput: "Klartext (A–Z, max. 50 Zeichen)", cipherInput: "Geheimtext (A–Z, max. 50 Zeichen)",
+      plainInput: `Klartext (A–Z, max. ${MAX_STRING_LENGTH} Zeichen)`, cipherInput: `Geheimtext (A–Z, max. ${MAX_STRING_LENGTH} Zeichen)`,
       cipherOutput: "Geheimtext (Ergebnis)", plainOutput: "Klartext (Ergebnis)",
       keyLabel: "Gewählte Zahlen (Schlüsselfolge)", correct: "⌫", placeholder: "Text eingeben, dann Ziffer drehen...",
       ready: "Bereit", allProcessed: "Alle verarbeitet", next: (ch, i, total) => `Nächster: '${ch}' (${i}/${total})`,
-      position: (steps, deg) => `Position: ${steps} / ${N} Zähne (${deg}°)`, license: "Lizenziert unter", instructions: "Anleitung"
+      position: (steps, deg) => `Position: ${steps} / ${N} Zähne`, license: "Lizenziert unter", instructions: "Anleitung"
     },
     en: {
       enc: "Encrypt", dec: "Decrypt", reset: "Reset",
-      plainInput: "Plaintext (A–Z, max. 50 characters)", cipherInput: "Ciphertext (A–Z, max. 50 characters)",
+      plainInput: `Plaintext (A–Z, max. ${MAX_STRING_LENGTH} characters)`, cipherInput: `Ciphertext (A–Z, max. ${MAX_STRING_LENGTH} characters)`,
       cipherOutput: "Ciphertext (result)", plainOutput: "Plaintext (result)",
       keyLabel: "Selected digits (key sequence)", correct: "⌫", placeholder: "Enter text, then turn a digit...",
       ready: "Ready", allProcessed: "All processed", next: (ch, i, total) => `Next: '${ch}' (${i}/${total})`,
-      position: (steps, deg) => `Position: ${steps} / ${N} teeth (${deg}°)`, license: "Licensed under", instructions: "Instructions"
+      position: (steps, deg) => `Position: ${steps} / ${N} teeth`, license: "Licensed under", instructions: "Instructions"
     }
   };
   
   const requestedLanguage = new URLSearchParams(window.location.search).get("lang");
   let language = requestedLanguage === "en" ? "en" : "de";
   
-  //
+  // Current disk angle
   let angle = initialOffset * degStep;
 
   let stepsTotal = initialOffset;
@@ -417,7 +425,10 @@
 
   function normalizeChar(c) {
     const up = c.toUpperCase();
-    return up === "J" ? "I" : up;
+    // Normalize characters based on the available alphabet; special cases: "J" for German texts and "K" for Spanish or French texts
+    if (!upperAlpha.includes("J") && up === "J") return "I";
+    if (!upperAlpha.includes("K") && up === "K") return "C";
+    return up;
   }
 
   function getValidLetters() {
@@ -469,8 +480,8 @@
     } else {
       queueInfo.textContent = valid.length ? text.allProcessed : text.ready;
     }
-    outCount.textContent = `${outText.value.length} / 50`;
-    keyCount.textContent = `${keySeq.value.length} / 50`;
+    outCount.textContent = `${outText.value.length} / ${MAX_STRING_LENGTH}`;
+    keyCount.textContent = `${keySeq.value.length} / ${MAX_STRING_LENGTH}`;
     renderMirror();
   }
 
@@ -537,7 +548,7 @@
       }
     } else {
       const matches = [];
-      for (let upIdx = 0; upIdx < 25; upIdx++) {
+      for (let upIdx = 0; upIdx < alphabetLength; upIdx++) {
         const slot = upIdx;
         const lowIdx = ((slot - offset) % N + N) % N;
         if (lowerRing[lowIdx] === ch) {
@@ -570,7 +581,7 @@
   }
 
   function recordKeyDigit(digit) {
-    if (keySeq.value.length < 50) {
+    if (keySeq.value.length < MAX_STRING_LENGTH) {
       keySeq.value += String(digit);
     }
   }
