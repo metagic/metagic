@@ -2,7 +2,6 @@
 <html lang="de">
 <head>
 <meta charset="UTF-8">
-<meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Schlüsselrad Simulator</title>
 <style>
   body {
@@ -29,14 +28,9 @@
   a:focus-visible {
     color: #a8ddff;
   }
-  #mount {
-    width: 480px;
-  }
   svg {
-    display: block;
-    width: 100%;
-    height: auto;
-    aspect-ratio: 1;
+    width: 480px;
+    height: 480px;
     background: #1e1e1e;
     border-radius: 12px;
     box-shadow: 0 10px 25px rgba(0, 0, 0, 0.5);
@@ -52,24 +46,6 @@
     width: 480px;
     box-sizing: border-box;
     box-shadow: 0 6px 18px rgba(0, 0, 0, 0.4);
-  }
-  @media (max-width: 600px) {
-    body {
-      justify-content: flex-start;
-      min-height: 100dvh;
-      padding: 8px;
-      gap: 8px;
-    }
-    #mount,
-    .panel {
-      width: 100%;
-    }
-    svg {
-      border-radius: 8px;
-    }
-    .panel {
-      padding: 10px 8px;
-    }
   }
   .row {
     display: flex;
@@ -114,6 +90,7 @@
     background: #4a2c2a;
     border-color: #7a4946;
     padding: 4px 10px;
+    font-size: 12px;
   }
   .correct-btn {
     background: #4a4230;
@@ -179,6 +156,31 @@
     color: #4ecdc4;
     font-weight: bold;
   }
+  @media (max-width: 600px) {
+    body {
+      min-height: 100svh;
+      justify-content: flex-start;
+      padding: 8px;
+      gap: 8px;
+    }
+    #mount,
+    .panel {
+      width: 100%;
+      max-width: none;
+    }
+    #mount {
+      flex: none;
+    }
+    svg {
+      display: block;
+      width: 100%;
+      height: auto;
+      max-width: 100%;
+    }
+    .panel {
+      padding: 12px;
+    }
+  }
   #key-seq {
     color: #f39c12;
   }
@@ -208,14 +210,12 @@
   <div class="row">
     <button class="mode-btn active" id="btn-enc">Verschlüsseln</button>
     <button class="mode-btn" id="btn-dec">Entschlüsseln</button>
-    <button class="reset-btn" id="reset-btn">Zurücksetzen</button> 
+    <button class="reset-btn" id="reset-btn">Zurücksetzen</button>
   </div>
   <div class="row" id="digit-buttons"></div>
-  <!-- This can be useful for testing:
   <div class="row" style="justify-content:space-between;align-items:center;font-size:12px;color:#c9c4b5;">
-    <span id="status-text">Position: 0 / 50 Zähne (0.0°)</span>
+    <!-- <span id="status-text">Position: 0 / 50 Zähne (0.0°)</span> -->
   </div>
-  -->
   <div class="field-box">
     <label for="in-text"><span id="in-label">Klartext (A–Z, max. 50 Zeichen)</span><span id="queue-info">Bereit</span></label>
     <div class="input-wrap">
@@ -380,7 +380,7 @@
       enc: "Encrypt", dec: "Decrypt", reset: "Reset",
       plainInput: "Plaintext (A–Z, max. 50 characters)", cipherInput: "Ciphertext (A–Z, max. 50 characters)",
       cipherOutput: "Ciphertext (result)", plainOutput: "Plaintext (result)",
-      keyLabel: "Selected digits (key sequence)", correct: "Correct", placeholder: "Enter text, then turn a digit...",
+      keyLabel: "Selected digits (key sequence)", correct: "⌫", placeholder: "Enter text, then turn a digit...",
       ready: "Ready", allProcessed: "All processed", next: (ch, i, total) => `Next: '${ch}' (${i}/${total})`,
       position: (steps, deg) => `Position: ${steps} / ${N} teeth (${deg}°)`, license: "Licensed under", instructions: "Instructions"
     }
